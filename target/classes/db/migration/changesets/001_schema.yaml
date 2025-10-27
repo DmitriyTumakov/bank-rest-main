@@ -1,0 +1,175 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1
+      author: dmit.tumakov
+      changes:
+        - sql:
+            CREATE TYPE Role AS ENUM ('USER', 'ADMIN');
+        - sql:
+            CREATE TYPE CardStatus AS ENUM ('INACTIVE', 'ACTIVE', 'LOCKED', 'EXPIRED');
+        - sql:
+            CREATE TYPE CardType AS ENUM ('DEBIT', 'CREDIT');
+        - sql:
+            CREATE TYPE RequestStatus AS ENUM ('CREATED', 'DECLINED', 'APPROVED');
+        - createTable:
+            tableName: Cards
+            schemaName: public
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_cards
+              - column:
+                  name: card_number
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: id
+                    referencedTableName: users
+              - column:
+                  name: balance
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: CardStatus
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: CardType
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_deleted
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expiration_date
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: Users
+            schemaName: public
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_users
+              - column:
+                  name: username
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: surname
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authority
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+        - createTable:
+            tableName: LockRequests
+            schemaName: public
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_lockrequests
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: card_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_date
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: TEXT
+              - column:
+                  name: request_status
+                  type: RequestStatus
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: Authorities
+            schemaName: public
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_authorities
+              - column:
+                  name: username
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authority
+                  type: Role
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: Cards
+            baseColumnNames: owner_id
+            referencedTableName: Users
+            referencedColumnNames: id
+            constraintName: fk_cards_users
+        - addForeignKeyConstraint:
+            baseTableName: LockRequests
+            baseColumnNames: user_id
+            referencedTableName: Users
+            referencedColumnNames: id
+            constraintName: fk_lockrequests_users
+        - addForeignKeyConstraint:
+            baseTableName: LockRequests
+            baseColumnNames: card_id
+            referencedTableName: Cards
+            referencedColumnNames: id
+            constraintName: fk_lockrequests_cards
+        - addForeignKeyConstraint:
+            baseTableName: Users
+            baseColumnNames: authority
+            referencedTableName: Authorities
+            referencedColumnNames: id
+            constraintName: fk_users_authorities
